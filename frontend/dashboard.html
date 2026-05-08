@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mission Control — Promptiqa Voice AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --surface3: #22222e;
+    --border: #2a2a3a;
+    --border2: #3a3a4e;
+    --accent: #6ee7b7;
+    --accent2: #34d399;
+    --accent-dim: #4c8f78;
+    --accent-glow: rgba(110, 231, 183, 0.15);
+    --purple: #a78bfa;
+    --blue: #60a5fa;
+    --orange: #fbbf24;
+    --red: #f87171;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --text4: #475569;
+    --font: 'Plus Jakarta Sans', sans-serif;
+    --mono: 'Space Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.4;
+  }
+
+  .glow-orb { position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0; }
+  .glow-orb.g1 { width: 500px; height: 500px; background: rgba(110,231,183,0.05); top: -150px; right: -100px; }
+  .glow-orb.g2 { width: 400px; height: 400px; background: rgba(167,139,250,0.04); bottom: -50px; left: -100px; }
+
+  .container { max-width: 1440px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* ─── Header ─── */
+  header {
+    padding: 24px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -0.3px; }
+  .logo-icon {
+    width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent), var(--purple));
+    border-radius: 8px; display: grid; place-items: center; font-size: 14px;
+  }
+  .logo-sub { color: var(--text3); font-size: 13px; font-weight: 500; margin-left: 4px; }
+
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .header-link {
+    color: var(--text2); text-decoration: none; font-size: 13px; font-weight: 500;
+    padding: 8px 14px; border-radius: 8px; transition: all 0.2s;
+  }
+  .header-link:hover { color: var(--text); background: var(--surface); }
+  .header-link.primary {
+    background: var(--accent); color: var(--bg); font-weight: 600;
+  }
+  .header-link.primary:hover { background: var(--accent2); }
+
+  .refresh-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text2);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-family: var(--font); font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+  }
+  .refresh-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .refresh-btn.loading { opacity: 0.6; pointer-events: none; }
+  .refresh-btn svg { width: 14px; height: 14px; }
+  .refresh-btn.loading svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── Page title ─── */
+  .page-title {
+    padding: 36px 0 24px;
+  }
+  .page-title h1 {
+    font-size: 32px; font-weight: 800; letter-spacing: -1px;
+    background: linear-gradient(135deg, #fff 60%, var(--accent));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .page-title p { color: var(--text2); font-size: 14px; margin-top: 6px; }
+
+  /* ─── Live call banner ─── */
+  .live-banner {
+    display: none;
+    background: linear-gradient(90deg, var(--accent-glow), transparent);
+    border: 1px solid var(--accent); border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    align-items: center; gap: 16px;
+  }
+  .live-banner.active { display: flex; }
+
+  /* ─── Emergency banner ─── */
+  .emergency-banner {
+    display: none;
+    background: linear-gradient(90deg, rgba(248,113,113,0.15), rgba(248,113,113,0.03));
+    border: 1px solid var(--red); border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    align-items: center; gap: 16px;
+    animation: emergency-pulse 2s infinite;
+  }
+  .emergency-banner.active { display: flex; }
+  @keyframes emergency-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(248,113,113,0); }
+  }
+  .emergency-icon { font-size: 28px; }
+  .emergency-banner-content { flex: 1; }
+  .emergency-banner-title {
+    font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: var(--red);
+  }
+  .emergency-banner-info { font-size: 13px; color: var(--text); margin-top: 4px; }
+  .emergency-banner-info strong { color: var(--red); }
+  .emergency-banner .dismiss {
+    background: none; border: 1px solid var(--border); color: var(--text2);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px;
+  }
+  .emergency-banner .dismiss:hover { border-color: var(--red); color: var(--red); }
+
+  /* Emergency chip on table rows */
+  .row-emergency {
+    background: rgba(248,113,113,0.04) !important;
+  }
+  .row-emergency:hover { background: rgba(248,113,113,0.08) !important; }
+  .emergency-chip-inline {
+    display: inline-block; padding: 2px 8px; border-radius: 100px;
+    font-family: var(--mono); font-size: 9px; letter-spacing: 0.5px; font-weight: 700;
+    text-transform: uppercase;
+    color: var(--red); border: 1px solid var(--red); background: rgba(248,113,113,0.1);
+    margin-left: 6px;
+  }
+  .live-dot {
+    width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse-dot 1.4s infinite;
+  }
+  @keyframes pulse-dot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.9); } }
+  .live-banner-content { flex: 1; }
+  .live-banner-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); }
+  .live-banner-info { font-size: 14px; color: var(--text2); margin-top: 2px; }
+  .live-banner-observe {
+    background: var(--accent); color: var(--bg); padding: 10px 18px; border-radius: 8px;
+    font-weight: 600; font-size: 13px; border: none; cursor: pointer;
+  }
+
+  /* ─── ROI + stats banner ─── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+  .stat-label {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+    color: var(--text3); text-transform: uppercase;
+  }
+  .stat-value {
+    font-size: 28px; font-weight: 700; margin-top: 10px;
+    letter-spacing: -0.5px;
+  }
+  .stat-value .unit { font-size: 14px; color: var(--text3); font-weight: 500; margin-left: 2px; }
+  .stat-sub { font-size: 12px; color: var(--text3); margin-top: 6px; }
+  .stat-sub strong { color: var(--accent); font-weight: 600; }
+  .stat-sub.warn strong { color: var(--orange); }
+  .stat-sub.bad strong { color: var(--red); }
+
+  /* ─── Charts + table layout ─── */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+    padding-bottom: 60px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .card-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text2);
+  }
+  .card-head .muted { color: var(--text3); font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0.3px; }
+
+  /* Donut chart */
+  .donut-wrap { padding: 24px 20px; display: flex; align-items: center; justify-content: center; min-height: 300px; }
+  .donut-container { position: relative; width: 200px; height: 200px; }
+  .donut-center {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+  }
+  .donut-center .big { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .donut-center .small { font-size: 10px; color: var(--text3); font-family: var(--mono); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+  .donut-legend { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .legend-label { color: var(--text2); flex: 1; }
+  .legend-value { color: var(--text); font-family: var(--mono); font-weight: 700; }
+
+  /* Table */
+  .call-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .call-table thead th {
+    text-align: left; padding: 10px 16px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+    color: var(--text3); background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+    position: sticky; top: 0; z-index: 2;
+  }
+  .call-table tbody td {
+    padding: 13px 16px; border-bottom: 1px solid rgba(42,42,58,0.5);
+    color: var(--text2); white-space: nowrap;
+  }
+  .call-table tbody tr { cursor: pointer; transition: background 0.15s; }
+  .call-table tbody tr:hover { background: var(--surface2); }
+  .call-table tbody tr.selected { background: rgba(110,231,183,0.08); }
+  .call-table td .id { font-family: var(--mono); color: var(--text3); font-size: 11px; }
+  .call-table td .when { color: var(--text); }
+  .call-table td .duration { color: var(--text2); font-family: var(--mono); font-size: 12px; }
+  .call-table td .cost { color: var(--accent); font-family: var(--mono); font-weight: 700; }
+
+  .outcome-chip {
+    display: inline-block; padding: 3px 10px; border-radius: 100px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.5px; font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .table-scroll { max-height: 600px; overflow-y: auto; }
+
+  .filter-bar {
+    display: flex; gap: 8px; padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    flex-wrap: wrap;
+  }
+  .filter-chip {
+    font-family: var(--mono); font-size: 10px; padding: 6px 12px;
+    border: 1px solid var(--border); border-radius: 100px;
+    background: var(--surface); color: var(--text2); cursor: pointer;
+    transition: all 0.15s; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .filter-chip:hover { border-color: var(--accent-dim); color: var(--text); }
+  .filter-chip.active { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+  .empty-state {
+    padding: 60px 20px; text-align: center; color: var(--text3);
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.5px;
+  }
+
+  /* ─── Drawer ─── */
+  .drawer-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    z-index: 90;
+  }
+  .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; right: 0; top: 0; bottom: 0; width: 620px; max-width: 100vw;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 100;
+    overflow-y: auto;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; background: var(--surface); z-index: 5;
+  }
+  .drawer-head h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+  .drawer-head .close {
+    background: none; border: 1px solid var(--border); color: var(--text2);
+    width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+    display: grid; place-items: center; transition: all 0.2s;
+  }
+  .drawer-head .close:hover { color: var(--red); border-color: var(--red); }
+  .drawer-body { padding: 20px 24px; }
+  .drawer-section { margin-bottom: 24px; }
+  .drawer-section-title {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+    color: var(--text3); text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .drawer-stat {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .drawer-stat .item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .drawer-stat .item .lbl {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.5px; color: var(--text3); text-transform: uppercase;
+  }
+  .drawer-stat .item .val {
+    font-size: 16px; font-weight: 700; margin-top: 4px; color: var(--text);
+  }
+  .drawer-stat .item .val.accent { color: var(--accent); }
+
+  .transcript-block {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px; max-height: 360px; overflow-y: auto;
+    font-size: 13px; line-height: 1.7;
+  }
+  .transcript-block .line { margin-bottom: 8px; }
+  .transcript-block .role {
+    display: inline-block; font-family: var(--mono); font-size: 10px;
+    font-weight: 700; letter-spacing: 0.5px; margin-right: 8px; text-transform: uppercase;
+  }
+  .transcript-block .role.bot, .transcript-block .role.assistant { color: var(--accent); }
+  .transcript-block .role.user { color: var(--purple); }
+  .transcript-block .role.system { color: var(--text3); }
+  .transcript-block .text { color: var(--text2); }
+
+  audio { width: 100%; margin-top: 10px; border-radius: 8px; }
+  audio::-webkit-media-controls-panel { background: var(--surface2); }
+
+  /* ─── Observer Mode (full-screen overlay) ─── */
+  .observer {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(6, 6, 12, 0.96);
+    backdrop-filter: blur(20px);
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    overflow-y: auto;
+  }
+  .observer.open { opacity: 1; pointer-events: auto; }
+  .observer-inner {
+    max-width: 1280px; margin: 0 auto;
+    padding: 40px 32px 60px;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+  .observer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px; padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .observer-head .title {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .observer-head h2 {
+    font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #fff 40%, var(--accent));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .observer-head .tag {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+    padding: 4px 12px; border-radius: 100px;
+    border: 1px solid var(--accent); color: var(--accent); text-transform: uppercase;
+    background: var(--accent-glow);
+  }
+  .observer-head .close-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text2);
+    padding: 10px 18px; border-radius: 8px; cursor: pointer;
+    font-family: var(--font); font-size: 13px; font-weight: 600;
+    transition: all 0.2s;
+  }
+  .observer-head .close-btn:hover { color: var(--red); border-color: var(--red); }
+
+  .observer-grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 24px;
+    flex: 1;
+  }
+
+  /* Observer — Left panel (audio + cost + nudge) */
+  .obs-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+    display: flex; flex-direction: column; gap: 16px;
+    min-height: 0;
+  }
+  .obs-audio-wrap {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+    text-align: center;
+  }
+  .obs-audio-title {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+    color: var(--text3); text-transform: uppercase; margin-bottom: 12px;
+  }
+  .obs-audio-visualizer {
+    display: flex; align-items: center; justify-content: center; gap: 3px;
+    height: 60px; margin: 8px 0;
+  }
+  .obs-audio-visualizer .bar {
+    width: 4px; border-radius: 4px; background: var(--accent);
+    transition: height 0.08s ease;
+  }
+  .obs-audio-visualizer.silent .bar { height: 4px !important; opacity: 0.25; }
+  .obs-audio-status {
+    font-family: var(--mono); font-size: 11px; color: var(--text3);
+    letter-spacing: 0.5px; margin-top: 6px;
+  }
+  .obs-audio-status.connected { color: var(--accent); }
+  .obs-audio-status.error { color: var(--red); }
+  .obs-audio-controls { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+  .obs-audio-controls button {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    font-family: var(--font); font-size: 12px; font-weight: 600; transition: all 0.2s;
+  }
+  .obs-audio-controls button:hover { border-color: var(--accent); color: var(--accent); }
+  .obs-audio-controls button.muted { background: var(--red); color: #fff; border-color: var(--red); }
+
+  .obs-meter {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px;
+  }
+  .obs-meter .row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 13px; }
+  .obs-meter .row .k { color: var(--text3); font-family: var(--mono); font-size: 11px; letter-spacing: 0.5px; }
+  .obs-meter .row .v { font-family: var(--mono); font-weight: 700; }
+  .obs-meter .row .v.accent { color: var(--accent); }
+  .obs-meter .row .v.warn { color: var(--orange); }
+  .obs-meter .savings {
+    border-top: 1px solid var(--border); margin-top: 8px; padding-top: 10px;
+  }
+
+  .obs-nudge {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .obs-nudge textarea {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; color: var(--text);
+    font-family: var(--font); font-size: 13px; resize: vertical;
+    min-height: 60px; margin-top: 8px;
+  }
+  .obs-nudge textarea:focus { outline: none; border-color: var(--accent); }
+  .obs-nudge-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .obs-nudge-actions button {
+    flex: 1; background: var(--accent); color: var(--bg);
+    border: none; padding: 9px; border-radius: 8px;
+    font-family: var(--font); font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .obs-nudge-actions button:hover { background: var(--accent2); }
+  .obs-nudge-actions button.danger { background: var(--red); }
+  .obs-nudge-actions button.danger:hover { background: #ef5353; }
+  .obs-nudge-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .obs-nudge-hint {
+    font-size: 11px; color: var(--text3); margin-top: 8px; font-family: var(--mono); letter-spacing: 0.3px;
+  }
+
+  /* Observer — Right panel (timeline + transcript) */
+  .obs-right {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 24px;
+    min-height: 0;
+  }
+
+  .obs-timeline {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex; flex-direction: column;
+    min-height: 0;
+  }
+  .obs-timeline-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+    color: var(--text2); text-transform: uppercase;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .obs-timeline-head .tag { font-family: var(--mono); font-size: 10px; color: var(--accent); padding: 2px 8px; border: 1px solid var(--accent-dim); border-radius: 100px; }
+  .obs-timeline-list {
+    flex: 1; overflow-y: auto; padding: 16px 18px;
+    max-height: 420px;
+  }
+  .tl-event {
+    position: relative;
+    padding: 10px 0 10px 28px;
+    border-left: 1px solid var(--border);
+    margin-left: 6px;
+  }
+  .tl-event::before {
+    content: ''; position: absolute; left: -6px; top: 14px;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--surface3); border: 2px solid var(--accent-dim);
+  }
+  .tl-event.agent::before { border-color: var(--accent); }
+  .tl-event.user::before { border-color: var(--purple); }
+  .tl-event.tool::before { border-color: var(--orange); background: var(--orange); }
+  .tl-event.status::before { border-color: var(--blue); }
+  .tl-event .tl-head {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.5px;
+    color: var(--text3); text-transform: uppercase;
+  }
+  .tl-event .tl-head .role.agent { color: var(--accent); }
+  .tl-event .tl-head .role.user { color: var(--purple); }
+  .tl-event .tl-head .role.tool { color: var(--orange); }
+  .tl-event .tl-head .role.status { color: var(--blue); }
+  .tl-event .tl-body {
+    font-size: 13px; color: var(--text); margin-top: 4px; line-height: 1.5;
+  }
+  .tl-event .tl-body.tool-args {
+    font-family: var(--mono); font-size: 11px; color: var(--text2);
+    background: var(--surface2); padding: 6px 10px; border-radius: 6px;
+    margin-top: 6px; white-space: pre-wrap; word-break: break-word;
+    max-height: 100px; overflow-y: auto;
+  }
+
+  .obs-transcript {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .obs-transcript-head {
+    padding: 12px 18px; border-bottom: 1px solid var(--border);
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+    color: var(--text2); text-transform: uppercase;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .obs-transcript-head .speaking {
+    font-size: 11px; padding: 3px 10px; border-radius: 100px;
+    font-family: var(--mono); letter-spacing: 0.5px;
+  }
+  .obs-transcript-head .speaking.agent { color: var(--accent); border: 1px solid var(--accent-dim); }
+  .obs-transcript-head .speaking.user { color: var(--purple); border: 1px solid var(--purple); }
+  .obs-transcript-head .speaking.idle { color: var(--text3); border: 1px solid var(--border); }
+  .obs-transcript-body {
+    padding: 14px 18px; max-height: 220px; overflow-y: auto;
+    font-size: 13px; line-height: 1.65;
+  }
+  .obs-transcript-body .line { margin-bottom: 6px; }
+  .obs-transcript-body .line .role {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px; margin-right: 8px;
+  }
+  .obs-transcript-body .line .role.assistant, .obs-transcript-body .line .role.bot { color: var(--accent); }
+  .obs-transcript-body .line .role.user { color: var(--purple); }
+
+  @media (max-width: 1000px) {
+    .observer-grid { grid-template-columns: 1fr; }
+  }
+
+  .cost-breakdown {
+    display: grid; grid-template-columns: 1fr auto; gap: 6px 16px;
+    font-family: var(--mono); font-size: 12px;
+  }
+  .cost-breakdown .k { color: var(--text3); }
+  .cost-breakdown .v { color: var(--text); text-align: right; }
+  .cost-breakdown .v.total { color: var(--accent); font-weight: 700; }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 1100px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .dashboard-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ─── Outbound card ─── */
+  .outbound-card {
+    margin-top: 24px;
+    padding-bottom: 60px;
+  }
+  .outbound-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px; border-bottom: 1px solid var(--border);
+  }
+  .outbound-head h3 {
+    font-size: 16px; font-weight: 700; letter-spacing: -0.3px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .outbound-head h3::before { content: '📤'; font-size: 16px; }
+  .outbound-body {
+    padding: 20px 24px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  }
+  .ob-form {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px;
+  }
+  .ob-form h4 {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+    color: var(--text3); text-transform: uppercase; margin-bottom: 12px;
+  }
+  .ob-field { margin-bottom: 10px; }
+  .ob-field label {
+    display: block; font-size: 11px; color: var(--text3); margin-bottom: 4px;
+    font-family: var(--mono); letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .ob-field input, .ob-field select, .ob-field textarea {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; color: var(--text);
+    font-family: var(--font); font-size: 13px;
+  }
+  .ob-field input:focus, .ob-field select:focus, .ob-field textarea:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .ob-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .ob-actions button {
+    background: var(--accent); color: var(--bg); border: none;
+    padding: 9px 16px; border-radius: 8px;
+    font-family: var(--font); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .ob-actions button:hover { background: var(--accent2); }
+  .ob-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .ob-actions button.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .ob-result {
+    margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+    font-family: var(--mono); font-size: 11px;
+  }
+  .ob-result.ok { background: rgba(110,231,183,0.08); color: var(--accent); border: 1px solid var(--accent-dim); }
+  .ob-result.err { background: rgba(248,113,113,0.08); color: var(--red); border: 1px solid var(--red); }
+
+  .ob-scheduled-list {
+    grid-column: 1 / 3;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 18px;
+  }
+  .ob-sched-row {
+    display: grid; grid-template-columns: 160px 130px 1fr 130px 90px;
+    gap: 12px; align-items: center; font-size: 12px;
+    padding: 10px 6px; border-bottom: 1px solid rgba(42,42,58,0.5);
+  }
+  .ob-sched-row:last-child { border-bottom: none; }
+  .ob-sched-row .phone { font-family: var(--mono); font-weight: 700; color: var(--text); }
+  .ob-sched-row .when { font-family: var(--mono); color: var(--text2); font-size: 11px; }
+  .ob-sched-row .note { color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ob-sched-row .status {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.5px;
+    padding: 3px 10px; border-radius: 100px; text-transform: uppercase; text-align: center;
+  }
+  .ob-sched-row .status.pending { color: var(--orange); border: 1px solid var(--orange); }
+  .ob-sched-row .status.triggered { color: var(--accent); border: 1px solid var(--accent); }
+  .ob-sched-row .status.failed { color: var(--red); border: 1px solid var(--red); }
+  .ob-sched-row .status.cancelled { color: var(--text3); border: 1px solid var(--text3); }
+  .ob-sched-row button {
+    background: transparent; border: 1px solid var(--border); color: var(--text3);
+    padding: 4px 10px; border-radius: 6px; cursor: pointer;
+    font-size: 11px; font-family: var(--mono);
+  }
+  .ob-sched-row button:hover { border-color: var(--red); color: var(--red); }
+
+  @media (max-width: 900px) {
+    .outbound-body { grid-template-columns: 1fr; }
+    .ob-scheduled-list { grid-column: auto; }
+    .ob-sched-row { grid-template-columns: 1fr; gap: 4px; padding: 12px 6px; }
+  }
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .drawer { width: 100vw; }
+  }
+</style>
+</head>
+<body>
+
+<div class="glow-orb g1"></div>
+<div class="glow-orb g2"></div>
+
+<div class="container">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🎙</div>
+      Promptiqa <span class="logo-sub">— Mission Control</span>
+    </div>
+    <div class="header-right">
+      <button class="refresh-btn" id="refreshBtn" onclick="refreshAll()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+        <span>Refresh</span>
+      </button>
+      <a class="header-link" href="/demo_page.html">Demo</a>
+    </div>
+  </header>
+
+  <div class="page-title">
+    <h1>Mission Control</h1>
+    <p>Live operations view. Every call. Every tool call. Every dollar. Updates in real time.</p>
+  </div>
+
+  <!-- Emergency banner (shows when classifier fires on live call) -->
+  <div class="emergency-banner" id="emergencyBanner">
+    <div class="emergency-icon">🚨</div>
+    <div class="emergency-banner-content">
+      <div class="emergency-banner-title">Emergency phrase detected</div>
+      <div class="emergency-banner-info" id="emergencyBannerInfo">—</div>
+    </div>
+    <button class="dismiss" onclick="dismissEmergency()">Dismiss</button>
+  </div>
+
+  <!-- Live call banner (shows when a call is in progress) -->
+  <div class="live-banner" id="liveBanner">
+    <div class="live-dot"></div>
+    <div class="live-banner-content">
+      <div class="live-banner-title">Call in progress</div>
+      <div class="live-banner-info" id="liveBannerInfo">—</div>
+    </div>
+    <button class="live-banner-observe" id="liveBannerObserve" onclick="openObserver()">👁 Observe live</button>
+  </div>
+
+  <!-- ROI + stats tiles -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Calls this month</div>
+      <div class="stat-value" id="statCalls">—</div>
+      <div class="stat-sub"><span id="statCallsToday">—</span> today · <span id="statAvgDuration">—</span> avg duration</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Vapi cost (mo)</div>
+      <div class="stat-value" id="statVapiCost">—</div>
+      <div class="stat-sub">vs. <span id="statHumanCost">—</span> human-equivalent</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Savings vs. human</div>
+      <div class="stat-value" id="statSavings" style="color: var(--accent);">—</div>
+      <div class="stat-sub"><strong id="statSavingsPct">—</strong> reduction</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Deflection rate</div>
+      <div class="stat-value" id="statDeflection">—</div>
+      <div class="stat-sub"><span id="statDeflectedCount">—</span> handled without a human</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">QA score (7d)</div>
+      <div class="stat-value" id="statQaScore">—</div>
+      <div class="stat-sub"><span id="statQaSample">—</span> calls scored</div>
+    </div>
+  </div>
+
+  <!-- Charts + table -->
+  <div class="dashboard-grid">
+
+    <!-- LEFT: Call log table -->
+    <div class="card">
+      <div class="card-head">
+        <span>Call Log</span>
+        <span class="muted" id="tableMeta">—</span>
+      </div>
+      <div class="filter-bar" id="filterBar">
+        <!-- outcome filter chips populate here -->
+      </div>
+      <div class="table-scroll" id="tableScroll">
+        <table class="call-table">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Duration</th>
+              <th>Outcome</th>
+              <th>Cost</th>
+              <th>Summary</th>
+            </tr>
+          </thead>
+          <tbody id="callTableBody"></tbody>
+        </table>
+        <div class="empty-state" id="tableEmpty">Loading call history…</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Outcome donut -->
+    <div class="card">
+      <div class="card-head">
+        <span>Outcomes</span>
+        <span class="muted">last 500 calls</span>
+      </div>
+      <div class="donut-wrap">
+        <div class="donut-container">
+          <svg viewBox="0 0 120 120" width="200" height="200" id="donutSvg">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="var(--border)" stroke-width="14"/>
+          </svg>
+          <div class="donut-center">
+            <div class="big" id="donutCenter">—</div>
+            <div class="small">Total</div>
+          </div>
+        </div>
+      </div>
+      <div class="donut-legend" id="donutLegend"></div>
+    </div>
+
+  </div>
+
+  <!-- ─── Outbound panel ─── -->
+  <div class="card outbound-card">
+    <div class="outbound-head">
+      <h3>Outbound Calling</h3>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--text3);">Trigger a call now or schedule one for later</span>
+    </div>
+    <div class="outbound-body">
+      <div class="ob-form">
+        <h4>Call Now</h4>
+        <div class="ob-field">
+          <label>Phone number (E.164)</label>
+          <input type="tel" id="obNowPhone" placeholder="+12125551234" />
+        </div>
+        <div class="ob-field">
+          <label>Template</label>
+          <select id="obNowTemplate">
+            <option value="custom">Custom (just call with default assistant)</option>
+            <option value="appointment-reminder">Appointment reminder</option>
+            <option value="no-show-callback">No-show callback</option>
+            <option value="prescription-refill">Prescription refill check-in</option>
+            <option value="satisfaction-survey">Post-visit satisfaction survey</option>
+          </select>
+        </div>
+        <div class="ob-field" id="obNowVars"></div>
+        <div class="ob-actions">
+          <button onclick="obCallNow()">📞 Call now</button>
+        </div>
+        <div id="obNowResult"></div>
+      </div>
+
+      <div class="ob-form">
+        <h4>Schedule for Later</h4>
+        <div class="ob-field">
+          <label>Phone number (E.164)</label>
+          <input type="tel" id="obSchedPhone" placeholder="+12125551234" />
+        </div>
+        <div class="ob-field">
+          <label>When</label>
+          <input type="datetime-local" id="obSchedWhen" />
+        </div>
+        <div class="ob-field">
+          <label>Template</label>
+          <select id="obSchedTemplate">
+            <option value="custom">Custom</option>
+            <option value="appointment-reminder">Appointment reminder</option>
+            <option value="no-show-callback">No-show callback</option>
+            <option value="prescription-refill">Prescription refill check-in</option>
+            <option value="satisfaction-survey">Post-visit satisfaction survey</option>
+          </select>
+        </div>
+        <div class="ob-field">
+          <label>Note (internal, not spoken)</label>
+          <input type="text" id="obSchedNote" placeholder="why this call is being scheduled" />
+        </div>
+        <div class="ob-actions">
+          <button onclick="obSchedule()">📅 Schedule call</button>
+        </div>
+        <div id="obSchedResult"></div>
+      </div>
+
+      <div class="ob-scheduled-list">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--text3);text-transform:uppercase;">Scheduled Calls Queue</div>
+          <button onclick="loadOutbound()" style="background:transparent;border:1px solid var(--border);color:var(--text3);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;font-family:var(--mono);">⟳ Refresh</button>
+        </div>
+        <div id="obSchedList"><div class="empty-state" style="padding:20px 0;">No scheduled calls.</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ─── Observer Mode (full-screen overlay) ─── -->
+<div class="observer" id="observer">
+  <div class="observer-inner">
+    <div class="observer-head">
+      <div class="title">
+        <span class="tag">👁 Observer</span>
+        <h2 id="observerTitle">Live call —</h2>
+      </div>
+      <button class="close-btn" onclick="closeObserver()">✕ Exit Observer</button>
+    </div>
+
+    <div class="observer-grid">
+      <!-- LEFT: Audio player + cost meter + nudge -->
+      <div class="obs-panel">
+        <div class="obs-audio-wrap">
+          <div class="obs-audio-title">Live Audio Stream</div>
+          <div class="obs-audio-visualizer silent" id="obsVisualizer"></div>
+          <div class="obs-audio-status" id="obsAudioStatus">Disconnected</div>
+          <div class="obs-audio-controls">
+            <button id="obsMuteBtn" onclick="observer.toggleMute()">🔇 Mute output</button>
+          </div>
+        </div>
+
+        <div class="obs-meter">
+          <div class="row"><span class="k">Duration</span><span class="v" id="obsDuration">0:00</span></div>
+          <div class="row"><span class="k">Est. cost (live)</span><span class="v accent" id="obsCost">$0.00</span></div>
+          <div class="row"><span class="k">Human-equiv cost</span><span class="v" id="obsHumanCost">$0.00</span></div>
+          <div class="row savings"><span class="k">Running savings</span><span class="v accent" id="obsSavings">$0.00</span></div>
+        </div>
+
+        <div class="obs-nudge">
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--text3);text-transform:uppercase;">Whisper to Agent</div>
+          <textarea id="obsNudgeText" placeholder="e.g. ask the caller about their insurance"></textarea>
+          <div class="obs-nudge-actions">
+            <button onclick="observer.sendNudge()">Send as agent</button>
+            <button class="danger" onclick="observer.endCall()">End call</button>
+          </div>
+          <div class="obs-nudge-hint">Agent speaks exactly what you type. Use sparingly.</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Reasoning timeline + transcript -->
+      <div class="obs-right">
+        <div class="obs-timeline">
+          <div class="obs-timeline-head">
+            <span>Reasoning Timeline</span>
+            <span class="tag" id="obsTimelineCount">0 events</span>
+          </div>
+          <div class="obs-timeline-list" id="obsTimeline"></div>
+        </div>
+
+        <div class="obs-transcript">
+          <div class="obs-transcript-head">
+            <span>Live Transcript</span>
+            <span class="speaking idle" id="obsSpeakingIndicator">silence</span>
+          </div>
+          <div class="obs-transcript-body" id="obsTranscript"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Drawer ─── -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h2 id="drawerTitle">Call detail</h2>
+    <button class="close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody">
+    Loading…
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+// ─── App State ───
+let socket = null;
+let allCalls = [];
+let activeFilter = 'all';
+let currentCallId = null;
+let liveCalls = {};
+
+// ─── Utilities ───
+function fmtDuration(s) {
+  if (!s || s < 0) return '—';
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${String(rem).padStart(2,'0')}`;
+}
+
+function fmtRelTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const now = Date.now();
+  const diffMs = now - d.getTime();
+  const diffMin = Math.round(diffMs / 60000);
+  if (diffMin < 1) return 'just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.round(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function fmtCost(c) {
+  if (!c && c !== 0) return '$0.00';
+  return '$' + (c).toFixed(3);
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+// ─── Outcome styling ───
+const OUTCOME_COLORS = {
+  'booked': '#6ee7b7',
+  'rescheduled': '#a78bfa',
+  'cancelled': '#fbbf24',
+  'info-only': '#60a5fa',
+  'conversation': '#6ee7b7',
+  'completed-by-agent': '#34d399',
+  'hung-up': '#94a3b8',
+  'silence-timeout': '#64748b',
+  'voicemail': '#64748b',
+  'error': '#f87171',
+  'other': '#64748b',
+};
+
+function outcomeChip(outcome, label) {
+  const color = OUTCOME_COLORS[outcome] || '#64748b';
+  return `<span class="outcome-chip" style="color:${color};border:1px solid ${color};background:${color}15">${escapeHtml(label || outcome)}</span>`;
+}
+
+// ─── Load & render ───
+
+async function loadStats() {
+  try {
+    const res = await fetch('/api/dashboard/stats?limit=500');
+    if (!res.ok) throw new Error('stats fetch failed');
+    const stats = await res.json();
+    renderStats(stats);
+    renderDonut(stats.donut, stats.totals.calls);
+    renderFilterBar(stats.donut);
+  } catch (e) {
+    console.error('[stats]', e);
+  }
+}
+
+async function loadCalls() {
+  try {
+    const res = await fetch('/api/dashboard/calls?limit=500');
+    if (!res.ok) throw new Error('calls fetch failed');
+    const j = await res.json();
+    allCalls = j.calls || [];
+    renderTable();
+  } catch (e) {
+    console.error('[calls]', e);
+    document.getElementById('tableEmpty').textContent = 'Failed to load calls.';
+  }
+}
+
+async function loadLive() {
+  try {
+    const res = await fetch('/api/dashboard/live');
+    const j = await res.json();
+    (j.active || []).forEach(c => { liveCalls[c.id] = c; });
+    renderLiveBanner();
+  } catch {}
+}
+
+async function refreshAll() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('loading');
+  await Promise.all([loadStats(), loadCalls(), loadLive()]);
+  setTimeout(() => btn.classList.remove('loading'), 300);
+}
+
+function renderStats(stats) {
+  const { totals, roi, deflection, scorecard } = stats;
+  document.getElementById('statCalls').innerHTML = totals.monthCalls + '<span class="unit">calls</span>';
+  document.getElementById('statCallsToday').textContent = totals.todayCalls;
+  document.getElementById('statAvgDuration').textContent = fmtDuration(totals.avgDurationS);
+  document.getElementById('statVapiCost').innerHTML = '$' + roi.monthVapiCost.toFixed(2);
+  document.getElementById('statHumanCost').textContent = '$' + roi.monthHumanEquivalent.toFixed(2);
+  const savingsEl = document.getElementById('statSavings');
+  savingsEl.innerHTML = '$' + roi.monthSavings.toFixed(2);
+  savingsEl.style.color = roi.monthSavings >= 0 ? 'var(--accent)' : 'var(--red)';
+  document.getElementById('statSavingsPct').textContent = roi.savingsPct + '%';
+  document.getElementById('statDeflection').innerHTML = deflection.rate + '<span class="unit">%</span>';
+  document.getElementById('statDeflectedCount').textContent = deflection.deflectedCount;
+  // QA scorecard
+  const qaEl = document.getElementById('statQaScore');
+  const sampleEl = document.getElementById('statQaSample');
+  if (scorecard && scorecard.avgScore != null) {
+    qaEl.innerHTML = scorecard.avgScore + '<span class="unit">/100</span>';
+    qaEl.style.color = scorecard.avgScore >= 80 ? 'var(--accent)' : scorecard.avgScore >= 60 ? 'var(--orange)' : 'var(--red)';
+    sampleEl.textContent = scorecard.callCount;
+  } else {
+    qaEl.innerHTML = '—';
+    sampleEl.textContent = '0';
+  }
+}
+
+function renderDonut(donut, totalCalls) {
+  const svg = document.getElementById('donutSvg');
+  const r = 50; const cx = 60; const cy = 60;
+  const circumference = 2 * Math.PI * r;
+
+  // clear existing segments but keep the base circle
+  svg.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="14"/>`;
+
+  const total = donut.reduce((s, d) => s + d.count, 0) || 1;
+  let offset = 0;
+  donut.forEach(seg => {
+    const frac = seg.count / total;
+    const dash = frac * circumference;
+    const gap = circumference - dash;
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    el.setAttribute('cx', cx); el.setAttribute('cy', cy); el.setAttribute('r', r);
+    el.setAttribute('fill', 'none');
+    el.setAttribute('stroke', seg.color);
+    el.setAttribute('stroke-width', 14);
+    el.setAttribute('stroke-dasharray', `${dash} ${gap}`);
+    el.setAttribute('stroke-dashoffset', -offset);
+    el.setAttribute('transform', `rotate(-90 ${cx} ${cy})`);
+    el.setAttribute('stroke-linecap', 'butt');
+    svg.appendChild(el);
+    offset += dash;
+  });
+
+  document.getElementById('donutCenter').textContent = totalCalls;
+
+  const legend = document.getElementById('donutLegend');
+  legend.innerHTML = donut.map(d => `
+    <div class="legend-item">
+      <div class="legend-swatch" style="background:${d.color}"></div>
+      <div class="legend-label">${escapeHtml(d.label)}</div>
+      <div class="legend-value">${d.count}</div>
+    </div>
+  `).join('');
+}
+
+function renderFilterBar(donut) {
+  const bar = document.getElementById('filterBar');
+  const chips = [{ outcome: 'all', label: 'All', count: donut.reduce((s,d)=>s+d.count, 0) }, ...donut];
+  bar.innerHTML = chips.map(c =>
+    `<div class="filter-chip ${c.outcome === activeFilter ? 'active' : ''}" data-outcome="${c.outcome}">${escapeHtml(c.label)} <span style="opacity:0.6">${c.count}</span></div>`
+  ).join('');
+  bar.querySelectorAll('.filter-chip').forEach(el => {
+    el.onclick = () => { activeFilter = el.dataset.outcome; renderTable(); renderFilterBar(donut); };
+  });
+}
+
+function renderTable() {
+  const body = document.getElementById('callTableBody');
+  const empty = document.getElementById('tableEmpty');
+  const meta = document.getElementById('tableMeta');
+
+  const filtered = activeFilter === 'all' ? allCalls : allCalls.filter(c => c.outcome === activeFilter);
+  meta.textContent = `${filtered.length} of ${allCalls.length}`;
+
+  if (filtered.length === 0) {
+    body.innerHTML = '';
+    empty.style.display = '';
+    empty.textContent = allCalls.length === 0 ? 'No calls yet. Make one from the demo page.' : `No "${activeFilter}" calls.`;
+    return;
+  }
+  empty.style.display = 'none';
+
+  body.innerHTML = filtered.map(c => {
+    const rowClasses = [];
+    if (c.id === currentCallId) rowClasses.push('selected');
+    if (c.emergency) rowClasses.push('row-emergency');
+    const emergencyChip = c.emergency ? `<span class="emergency-chip-inline">🚨 ${escapeHtml(c.emergency.category)}</span>` : '';
+    return `
+    <tr data-id="${c.id}" class="${rowClasses.join(' ')}">
+      <td><div class="when">${fmtRelTime(c.startedAt || c.createdAt)}</div><div class="id">${c.id.slice(0, 8)}</div></td>
+      <td><span class="duration">${fmtDuration(c.durationSeconds)}</span></td>
+      <td>${outcomeChip(c.outcome, c.outcomeLabel)}${emergencyChip}</td>
+      <td><span class="cost">${fmtCost(c.cost)}</span></td>
+      <td style="color:var(--text2);max-width:300px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml((c.summary || '—').slice(0, 80))}${c.summary && c.summary.length > 80 ? '…' : ''}</td>
+    </tr>
+  `;
+  }).join('');
+
+  body.querySelectorAll('tr').forEach(tr => {
+    tr.onclick = () => openDrawer(tr.dataset.id);
+  });
+}
+
+function renderLiveBanner() {
+  const banner = document.getElementById('liveBanner');
+  const active = Object.values(liveCalls).filter(c => c.status !== 'ended' && !c.endedAt);
+  if (active.length === 0) {
+    banner.classList.remove('active');
+    return;
+  }
+  banner.classList.add('active');
+  const c = active[0];
+  const dur = c.startedAt ? Math.round((Date.now() - new Date(c.startedAt).getTime()) / 1000) : 0;
+  const speakingLabel = c.speechStatus === 'agent-speaking' ? '🎙 Agent speaking'
+                     : c.speechStatus === 'user-speaking' ? '🗣 Caller speaking'
+                     : '… silence';
+  document.getElementById('liveBannerInfo').textContent =
+    `${c.id.slice(0,8)} · ${fmtDuration(dur)} · ${speakingLabel}`;
+}
+
+// Update timer every second while a call is live
+setInterval(() => {
+  if (Object.values(liveCalls).some(c => c.status !== 'ended' && !c.endedAt)) {
+    renderLiveBanner();
+  }
+}, 1000);
+
+// ─── Drawer ───
+async function openDrawer(callId) {
+  currentCallId = callId;
+  document.querySelectorAll('#callTableBody tr').forEach(tr => {
+    tr.classList.toggle('selected', tr.dataset.id === callId);
+  });
+  document.getElementById('drawerOverlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawerTitle').textContent = 'Loading call ' + callId.slice(0,8);
+  document.getElementById('drawerBody').innerHTML = '<div class="empty-state">Loading…</div>';
+
+  try {
+    const res = await fetch(`/api/dashboard/calls/${callId}`);
+    if (!res.ok) throw new Error('call fetch failed');
+    const c = await res.json();
+    renderDrawer(c);
+  } catch (e) {
+    document.getElementById('drawerBody').innerHTML = `<div class="empty-state">Failed to load call: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+function closeDrawer() {
+  currentCallId = null;
+  document.getElementById('drawerOverlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+  document.querySelectorAll('#callTableBody tr.selected').forEach(tr => tr.classList.remove('selected'));
+}
+
+// Renders the structured-data intake form for a call's drawer.
+// Returns HTML — or an empty string if no structured data is available on this call.
+function renderIntakeForm(sd) {
+  if (!sd || typeof sd !== 'object' || Object.keys(sd).length === 0) {
+    return `<div class="drawer-section">
+      <div class="drawer-section-title">🧾 Pre-Visit Intake</div>
+      <div class="empty-state" style="padding:20px 0;font-size:11px;">
+        Structured intake extraction wasn't available for this call.
+        <br>Future calls (made after 2026-04-14) will populate this automatically.
+      </div>
+    </div>`;
+  }
+
+  const field = (lbl, v) => {
+    const val = v == null ? '—' : Array.isArray(v) ? (v.length ? v.join(', ') : '—') : (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v).trim() || '—');
+    return `<div class="item"><div class="lbl">${escapeHtml(lbl)}</div><div class="val" style="font-size:13px;">${escapeHtml(val)}</div></div>`;
+  };
+
+  // Compact 2-col grid of the most useful fields + a notes block below.
+  return `
+    <div class="drawer-section">
+      <div class="drawer-section-title">🧾 Pre-Visit Intake (auto-extracted)</div>
+      <div class="drawer-stat" style="grid-template-columns:1fr 1fr;">
+        ${field('Patient name', sd.patientName)}
+        ${field('Date of birth', sd.dateOfBirth)}
+        ${field('Phone', sd.phoneNumber)}
+        ${field('Email', sd.email)}
+        ${field('New patient?', sd.isNewPatient)}
+        ${field('Specialty', sd.specialty)}
+        ${field('Action', sd.appointmentAction)}
+        ${field('Urgency', sd.urgency)}
+        ${field('Preferred date', sd.preferredDate)}
+        ${field('Preferred time', sd.preferredTime)}
+        ${field('Insurance', sd.insuranceProvider)}
+        ${field('Follow-up needed?', sd.followUpRequired)}
+      </div>
+
+      ${sd.reasonForVisit ? `
+      <div style="margin-top:12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.5px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;">Reason for visit</div>
+        <div style="font-size:13px;color:var(--text);line-height:1.5;">${escapeHtml(sd.reasonForVisit)}</div>
+      </div>` : ''}
+
+      ${Array.isArray(sd.symptoms) && sd.symptoms.length ? `
+      <div style="margin-top:10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.5px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;">Symptoms</div>
+        <div>${sd.symptoms.map(s => `<span style="display:inline-block;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:3px 10px;border-radius:100px;font-size:11px;margin:2px 4px 2px 0;">${escapeHtml(s)}</span>`).join('')}</div>
+      </div>` : ''}
+
+      ${Array.isArray(sd.allergies) && sd.allergies.length ? `
+      <div style="margin-top:10px;background:rgba(248,113,113,0.06);border:1px solid var(--red);border-radius:10px;padding:12px 14px;">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.5px;color:var(--red);text-transform:uppercase;margin-bottom:4px;">⚠ Allergies</div>
+        <div style="font-size:13px;color:var(--text);">${sd.allergies.map(escapeHtml).join(', ')}</div>
+      </div>` : ''}
+
+      ${Array.isArray(sd.medications) && sd.medications.length ? `
+      <div style="margin-top:10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.5px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;">Medications</div>
+        <div style="font-size:13px;color:var(--text);">${sd.medications.map(escapeHtml).join(', ')}</div>
+      </div>` : ''}
+
+      ${sd.callOutcomeNotes ? `
+      <div style="margin-top:10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.5px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;">Operator notes</div>
+        <div style="font-size:13px;color:var(--text);line-height:1.5;">${escapeHtml(sd.callOutcomeNotes)}</div>
+      </div>` : ''}
+    </div>
+  `;
+}
+
+// Renders the QA scorecard panel in the drawer.
+function renderScorecard(sc) {
+  if (!sc || !Array.isArray(sc.breakdown)) return '';
+  const color = sc.scoreNormalized >= 80 ? 'var(--accent)' : sc.scoreNormalized >= 60 ? 'var(--orange)' : 'var(--red)';
+  const items = sc.breakdown.map(b => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:${b.pass?'rgba(110,231,183,0.04)':'rgba(248,113,113,0.04)'};border:1px solid ${b.pass?'var(--accent-dim)':'var(--border)'};border-radius:6px;margin-bottom:6px;">
+      <span style="font-size:12px;color:var(--text);">${b.pass ? '✓' : '✗'} ${escapeHtml(b.label)}</span>
+      <span style="font-family:var(--mono);font-size:11px;font-weight:700;color:${b.pass?'var(--accent)':'var(--text3)'};">${b.awarded}/${b.points}</span>
+    </div>
+  `).join('');
+  return `
+    <div class="drawer-section">
+      <div class="drawer-section-title">📋 QA Scorecard</div>
+      <div style="display:flex;align-items:center;gap:16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:12px;">
+        <div style="font-size:32px;font-weight:800;color:${color};letter-spacing:-1px;">${sc.scoreNormalized}<span style="font-size:14px;color:var(--text3);font-weight:500;">/100</span></div>
+        <div style="flex:1;">
+          <div style="font-size:13px;color:var(--text);">${sc.scoreNormalized >= 80 ? 'Excellent' : sc.scoreNormalized >= 60 ? 'Passing' : 'Needs review'}</div>
+          <div style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:2px;">${sc.score} of ${sc.maxPoints} points · ${sc.breakdown.filter(b=>b.pass).length}/${sc.breakdown.length} checks passed</div>
+        </div>
+      </div>
+      <div>${items}</div>
+    </div>
+  `;
+}
+
+function renderDrawer(c) {
+  document.getElementById('drawerTitle').innerHTML =
+    `Call ${c.id.slice(0,8)} ${outcomeChip(c.outcome, c.outcomeLabel)}`;
+
+  const body = document.getElementById('drawerBody');
+
+  const costBreakdownHtml = c.costBreakdown ? (() => {
+    const cb = c.costBreakdown;
+    const rows = [];
+    if (cb.transport != null) rows.push(['Transport', '$' + cb.transport.toFixed(4)]);
+    if (cb.stt != null) rows.push(['Speech-to-text', '$' + cb.stt.toFixed(4)]);
+    if (cb.llm != null) rows.push(['LLM', '$' + cb.llm.toFixed(4)]);
+    if (cb.tts != null) rows.push(['Text-to-speech', '$' + cb.tts.toFixed(4)]);
+    if (cb.vapi != null) rows.push(['Vapi platform', '$' + cb.vapi.toFixed(4)]);
+    if (cb.analysisCostBreakdown?.summary != null) rows.push(['Post-call analysis', '$' + cb.analysisCostBreakdown.summary.toFixed(4)]);
+    if (cb.total != null) rows.push(['<b>Total</b>', `<b class="total">$${cb.total.toFixed(4)}</b>`]);
+    return rows.map(([k,v]) => `<div class="k">${k}</div><div class="v ${v.includes('total')?'total':''}">${v}</div>`).join('');
+  })() : '<div class="empty-state">No cost breakdown available.</div>';
+
+  const transcriptHtml = (() => {
+    const msgs = Array.isArray(c.messages) ? c.messages : [];
+    const filtered = msgs.filter(m => m.role !== 'system');
+    if (filtered.length === 0 && c.transcript) {
+      return `<div class="transcript-block">${escapeHtml(c.transcript).replace(/\n/g,'<br>')}</div>`;
+    }
+    if (filtered.length === 0) {
+      return '<div class="empty-state">No transcript yet.</div>';
+    }
+    return `<div class="transcript-block">${filtered.map(m => {
+      const role = m.role || m.type || 'system';
+      const text = m.message || m.content || m.transcript || JSON.stringify(m);
+      return `<div class="line"><span class="role ${role}">${escapeHtml(role)}</span><span class="text">${escapeHtml(text)}</span></div>`;
+    }).join('')}</div>`;
+  })();
+
+  const recordingHtml = c.recordingUrl
+    ? `<audio controls src="${c.recordingUrl}"></audio>
+       ${c.stereoRecordingUrl ? `<div style="margin-top:8px;"><span style="font-family:var(--mono);font-size:10px;color:var(--text3);">STEREO (caller/agent separated):</span><br><audio controls src="${c.stereoRecordingUrl}"></audio></div>` : ''}`
+    : '<div class="empty-state">No recording available.</div>';
+
+  body.innerHTML = `
+    ${c.emergency ? `
+    <div class="drawer-section">
+      <div style="background:rgba(248,113,113,0.08);border:1px solid var(--red);border-radius:10px;padding:12px 16px;">
+        <div style="color:var(--red);font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700;margin-bottom:4px;">🚨 Emergency detected</div>
+        <div style="font-size:13px;color:var(--text);">Category <strong>${escapeHtml(c.emergency.category)}</strong> · severity <strong>${escapeHtml(c.emergency.severity)}</strong> · matched "<strong>${escapeHtml(c.emergency.phrase)}</strong>"</div>
+      </div>
+    </div>` : ''}
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Overview</div>
+      <div class="drawer-stat">
+        <div class="item"><div class="lbl">Started</div><div class="val">${c.startedAt ? new Date(c.startedAt).toLocaleString() : '—'}</div></div>
+        <div class="item"><div class="lbl">Duration</div><div class="val">${fmtDuration(c.durationSeconds)}</div></div>
+        <div class="item"><div class="lbl">Cost</div><div class="val accent">${fmtCost(c.cost)}</div></div>
+        <div class="item"><div class="lbl">Ended reason</div><div class="val" style="font-size:12px;">${escapeHtml(c.endedReason || '—')}</div></div>
+      </div>
+    </div>
+
+    ${c.summary ? `
+    <div class="drawer-section">
+      <div class="drawer-section-title">Summary</div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.6;color:var(--text);">
+        ${escapeHtml(c.summary)}
+      </div>
+    </div>` : ''}
+
+    ${renderIntakeForm(c.structuredData)}
+
+    ${renderScorecard(c.scorecard)}
+
+    ${c.analysis?.successEvaluation ? `
+    <div class="drawer-section">
+      <div class="drawer-section-title">Success Evaluation</div>
+      <div style="font-size:13px;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-family:var(--mono);">
+        ${escapeHtml(c.analysis.successEvaluation)}
+      </div>
+    </div>` : ''}
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Recording</div>
+      ${recordingHtml}
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Transcript</div>
+      ${transcriptHtml}
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Cost Breakdown</div>
+      <div class="cost-breakdown">${costBreakdownHtml}</div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Actions</div>
+      <a href="https://dashboard.vapi.ai/calls/${c.id}" target="_blank" class="header-link primary" style="display:inline-block;">Open in Vapi dashboard ↗</a>
+    </div>
+  `;
+}
+
+// ─── Observer Mode ───
+const HUMAN_USD_PER_MIN = 0.42;  // must match backend's HUMAN_RECEPTIONIST_USD_PER_MIN
+const VAPI_USD_PER_MIN_ESTIMATE = 0.14;  // historical avg — updated from live data when we can
+
+const observer = {
+  callId: null,
+  call: null,
+  ws: null,
+  audioCtx: null,
+  nextAudioStart: 0,
+  gainNode: null,
+  muted: false,
+  analyser: null,
+  vizBars: [],
+  vizRaf: 0,
+  timelineEvents: [],
+  durationTicker: 0,
+
+  open(callId) {
+    this.callId = callId;
+    const el = document.getElementById('observer');
+    el.classList.add('open');
+    this.buildVisualizerBars();
+    this.resetUI();
+    this.fetchAndConnect();
+    this.durationTicker = setInterval(() => this.renderMeter(), 500);
+  },
+
+  close() {
+    const el = document.getElementById('observer');
+    el.classList.remove('open');
+    this.disconnect();
+    if (this.durationTicker) clearInterval(this.durationTicker);
+    this.durationTicker = 0;
+    this.callId = null;
+    this.call = null;
+  },
+
+  buildVisualizerBars() {
+    const wrap = document.getElementById('obsVisualizer');
+    wrap.innerHTML = '';
+    this.vizBars = [];
+    for (let i = 0; i < 32; i++) {
+      const b = document.createElement('div');
+      b.className = 'bar';
+      b.style.height = '4px';
+      wrap.appendChild(b);
+      this.vizBars.push(b);
+    }
+  },
+
+  resetUI() {
+    document.getElementById('observerTitle').textContent = 'Live call ' + (this.callId || '').slice(0, 8);
+    document.getElementById('obsAudioStatus').textContent = 'Connecting…';
+    document.getElementById('obsAudioStatus').className = 'obs-audio-status';
+    document.getElementById('obsVisualizer').classList.add('silent');
+    document.getElementById('obsTimeline').innerHTML = '<div class="empty-state">Waiting for events…</div>';
+    document.getElementById('obsTranscript').innerHTML = '<div style="color:var(--text3);font-family:var(--mono);font-size:12px;">Waiting for transcript…</div>';
+    document.getElementById('obsTimelineCount').textContent = '0 events';
+    this.timelineEvents = [];
+  },
+
+  async fetchAndConnect() {
+    try {
+      const res = await fetch(`/api/dashboard/live/${this.callId}`);
+      if (!res.ok) throw new Error('call not in live state');
+      const call = await res.json();
+      this.call = call;
+      this.renderFromCallState(call);
+      if (call.listenUrl) this.connectAudio(call.listenUrl);
+      else {
+        document.getElementById('obsAudioStatus').textContent = 'Waiting for audio stream URL…';
+        // Retry in 2s — webhook may not have fetched monitor URLs yet
+        setTimeout(() => {
+          if (this.callId && (!this.call || !this.call.listenUrl)) this.fetchAndConnect();
+        }, 2000);
+      }
+    } catch (e) {
+      document.getElementById('obsAudioStatus').textContent = 'Call ended or not found';
+      document.getElementById('obsAudioStatus').className = 'obs-audio-status error';
+    }
+  },
+
+  connectAudio(url) {
+    try {
+      if (!window.AudioContext && !window.webkitAudioContext) throw new Error('AudioContext unsupported');
+      this.audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      this.gainNode = this.audioCtx.createGain();
+      this.analyser = this.audioCtx.createAnalyser();
+      this.analyser.fftSize = 64;
+      this.gainNode.connect(this.analyser);
+      this.analyser.connect(this.audioCtx.destination);
+      this.nextAudioStart = this.audioCtx.currentTime + 0.1;
+      this.startVisualizer();
+
+      this.ws = new WebSocket(url);
+      this.ws.binaryType = 'arraybuffer';
+
+      this.ws.onopen = () => {
+        document.getElementById('obsAudioStatus').textContent = 'Listening live';
+        document.getElementById('obsAudioStatus').className = 'obs-audio-status connected';
+        document.getElementById('obsVisualizer').classList.remove('silent');
+      };
+
+      this.ws.onmessage = (ev) => {
+        if (typeof ev.data === 'string') {
+          // JSON control message
+          try { this.handleControlMsg(JSON.parse(ev.data)); } catch {}
+          return;
+        }
+        if (this.muted) return;
+        this.playPcmChunk(ev.data);
+      };
+
+      this.ws.onerror = (e) => {
+        console.error('[observer ws error]', e);
+        document.getElementById('obsAudioStatus').textContent = 'Audio stream error';
+        document.getElementById('obsAudioStatus').className = 'obs-audio-status error';
+      };
+
+      this.ws.onclose = () => {
+        document.getElementById('obsAudioStatus').textContent = 'Stream closed (call ended?)';
+        document.getElementById('obsAudioStatus').className = 'obs-audio-status';
+        document.getElementById('obsVisualizer').classList.add('silent');
+      };
+    } catch (e) {
+      console.error('[observer audio setup]', e);
+      document.getElementById('obsAudioStatus').textContent = 'Audio setup failed: ' + e.message;
+      document.getElementById('obsAudioStatus').className = 'obs-audio-status error';
+    }
+  },
+
+  playPcmChunk(arrayBuffer) {
+    if (!this.audioCtx) return;
+    // PCM 16-bit signed little-endian at 16kHz mono.
+    const int16 = new Int16Array(arrayBuffer);
+    if (int16.length === 0) return;
+    const float32 = new Float32Array(int16.length);
+    for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 0x8000;
+
+    const buf = this.audioCtx.createBuffer(1, float32.length, 16000);
+    buf.copyToChannel(float32, 0);
+
+    const src = this.audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(this.gainNode);
+
+    const now = this.audioCtx.currentTime;
+    const start = Math.max(now + 0.01, this.nextAudioStart);
+    src.start(start);
+    this.nextAudioStart = start + buf.duration;
+  },
+
+  startVisualizer() {
+    const freqData = new Uint8Array(this.analyser.frequencyBinCount);
+    const tick = () => {
+      if (!this.audioCtx) return;
+      this.analyser.getByteFrequencyData(freqData);
+      const step = Math.floor(freqData.length / this.vizBars.length) || 1;
+      for (let i = 0; i < this.vizBars.length; i++) {
+        const v = freqData[i * step] || 0;
+        const h = Math.max(4, (v / 255) * 52);
+        this.vizBars[i].style.height = h + 'px';
+        this.vizBars[i].style.opacity = Math.max(0.3, v / 255);
+      }
+      this.vizRaf = requestAnimationFrame(tick);
+    };
+    tick();
+  },
+
+  handleControlMsg(msg) {
+    // Vapi's control-channel messages on the listen WebSocket — not strictly needed
+    // for playback but useful for future features (e.g. speaker change events).
+    // console.log('[observer ctrl]', msg);
+  },
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.gainNode) this.gainNode.gain.value = this.muted ? 0 : 1;
+    const btn = document.getElementById('obsMuteBtn');
+    btn.classList.toggle('muted', this.muted);
+    btn.textContent = this.muted ? '🔊 Unmute' : '🔇 Mute output';
+  },
+
+  disconnect() {
+    if (this.ws) { try { this.ws.close(); } catch {} this.ws = null; }
+    if (this.vizRaf) { cancelAnimationFrame(this.vizRaf); this.vizRaf = 0; }
+    if (this.audioCtx) { try { this.audioCtx.close(); } catch {} this.audioCtx = null; }
+    this.gainNode = null;
+    this.analyser = null;
+  },
+
+  // Called from socket.io whenever live-call-update arrives for our call.
+  onUpdate(call) {
+    if (!this.callId || call.id !== this.callId) return;
+    this.call = call;
+    this.renderFromCallState(call);
+    if (call.endedAt) {
+      setTimeout(() => this.close(), 3000);
+    }
+  },
+
+  renderFromCallState(call) {
+    // Speaking indicator
+    const ind = document.getElementById('obsSpeakingIndicator');
+    if (call.speechStatus === 'agent-speaking') { ind.className = 'speaking agent'; ind.textContent = '🎙 agent'; }
+    else if (call.speechStatus === 'user-speaking') { ind.className = 'speaking user'; ind.textContent = '🗣 caller'; }
+    else { ind.className = 'speaking idle'; ind.textContent = 'silence'; }
+
+    // Transcript
+    const tbody = document.getElementById('obsTranscript');
+    if (call.transcript && call.transcript.length) {
+      tbody.innerHTML = call.transcript.map(t => {
+        const role = (t.role || '').toLowerCase();
+        const lbl = role === 'user' ? 'Caller' : role === 'assistant' || role === 'bot' ? 'Agent' : role;
+        return `<div class="line"><span class="role ${role}">${escapeHtml(lbl)}</span>${escapeHtml(t.text)}</div>`;
+      }).join('');
+      tbody.scrollTop = tbody.scrollHeight;
+    }
+
+    // Timeline — reconcile from transcript + toolCalls + speech events
+    this.rebuildTimeline(call);
+  },
+
+  rebuildTimeline(call) {
+    const events = [];
+    for (const t of (call.transcript || [])) {
+      const role = (t.role || '').toLowerCase();
+      events.push({
+        ts: t.ts,
+        type: role === 'user' ? 'user' : 'agent',
+        label: role === 'user' ? 'Caller said' : 'Agent said',
+        text: t.text,
+      });
+    }
+    for (const tc of (call.toolCalls || [])) {
+      events.push({
+        ts: tc.ts,
+        type: 'tool',
+        label: 'Tool call: ' + tc.name,
+        text: null,
+        args: tc.args,
+      });
+    }
+    if (call.startedAt) {
+      events.push({
+        ts: new Date(call.startedAt).getTime(),
+        type: 'status',
+        label: 'Call started',
+        text: null,
+      });
+    }
+    if (call.endedAt) {
+      events.push({
+        ts: new Date(call.endedAt).getTime(),
+        type: 'status',
+        label: 'Call ended — ' + (call.endedReason || 'unknown'),
+        text: null,
+      });
+    }
+    events.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+
+    const tl = document.getElementById('obsTimeline');
+    if (events.length === 0) {
+      tl.innerHTML = '<div class="empty-state">Waiting for events…</div>';
+    } else {
+      tl.innerHTML = events.map(e => {
+        const when = e.ts ? new Date(e.ts).toLocaleTimeString([], { hour12: false }) : '';
+        const argsBlock = e.type === 'tool' && e.args
+          ? `<div class="tl-body tool-args">${escapeHtml(typeof e.args === 'string' ? e.args : JSON.stringify(e.args, null, 2))}</div>`
+          : '';
+        const textBlock = e.text ? `<div class="tl-body">${escapeHtml(e.text)}</div>` : '';
+        return `
+          <div class="tl-event ${e.type}">
+            <div class="tl-head">
+              <span class="role ${e.type}">${escapeHtml(e.label)}</span>
+              <span>${when}</span>
+            </div>
+            ${textBlock}${argsBlock}
+          </div>
+        `;
+      }).join('');
+      // autoscroll to bottom
+      tl.scrollTop = tl.scrollHeight;
+    }
+    document.getElementById('obsTimelineCount').textContent = events.length + (events.length === 1 ? ' event' : ' events');
+  },
+
+  renderMeter() {
+    if (!this.call || !this.call.startedAt) return;
+    const elapsedMs = Date.now() - new Date(this.call.startedAt).getTime();
+    const elapsedMin = elapsedMs / 60000;
+    const dur = fmtDuration(Math.round(elapsedMs / 1000));
+    const vapiCost = elapsedMin * VAPI_USD_PER_MIN_ESTIMATE;
+    const humanCost = elapsedMin * HUMAN_USD_PER_MIN;
+    const savings = humanCost - vapiCost;
+    document.getElementById('obsDuration').textContent = dur;
+    document.getElementById('obsCost').textContent = '$' + vapiCost.toFixed(3);
+    document.getElementById('obsHumanCost').textContent = '$' + humanCost.toFixed(2);
+    document.getElementById('obsSavings').textContent = '$' + savings.toFixed(2);
+  },
+
+  async sendNudge() {
+    const text = document.getElementById('obsNudgeText').value.trim();
+    if (!text || !this.callId) return;
+    const btn = document.querySelector('.obs-nudge-actions button');
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const res = await fetch(`/api/dashboard/live/${this.callId}/control`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'say', content: text, endCallAfterSpoken: false }),
+      });
+      if (!res.ok) throw new Error('nudge failed: ' + res.status);
+      document.getElementById('obsNudgeText').value = '';
+    } catch (e) {
+      alert('Nudge failed: ' + e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Send as agent';
+    }
+  },
+
+  async endCall() {
+    if (!this.callId) return;
+    if (!confirm('End this call now?')) return;
+    try {
+      await fetch(`/api/dashboard/live/${this.callId}/control`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'end-call' }),
+      });
+    } catch (e) {
+      alert('End call failed: ' + e.message);
+    }
+  },
+};
+
+function openObserver() {
+  const active = Object.values(liveCalls).filter(c => c.status !== 'ended' && !c.endedAt);
+  if (active.length === 0) return;
+  observer.open(active[0].id);
+}
+function closeObserver() { observer.close(); }
+
+// ─── Socket.IO live updates ───
+function setupSocket() {
+  socket = io();
+  socket.on('live-call-update', (call) => {
+    if (!call || !call.id) return;
+    liveCalls[call.id] = call;
+    renderLiveBanner();
+    observer.onUpdate(call);
+    // If an ongoing call just ended, refresh the list.
+    if (call.endedAt) {
+      setTimeout(() => { loadCalls(); loadStats(); }, 1000);
+      setTimeout(() => { delete liveCalls[call.id]; renderLiveBanner(); }, 5000);
+    }
+  });
+  socket.on('end-of-call-report', () => {
+    setTimeout(() => { loadCalls(); loadStats(); loadLive(); }, 1500);
+  });
+
+  socket.on('emergency-detected', (hit) => {
+    showEmergencyBanner(hit);
+  });
+}
+
+// ─── Emergency banner ───
+function showEmergencyBanner(hit) {
+  const banner = document.getElementById('emergencyBanner');
+  const info = document.getElementById('emergencyBannerInfo');
+  const when = new Date(hit.triggeredAt || Date.now()).toLocaleTimeString();
+  info.innerHTML = `Call <strong>${escapeHtml((hit.callId||'').slice(0,8))}</strong> · category <strong>${escapeHtml(hit.category)}</strong> (${escapeHtml(hit.severity)}) · matched phrase "<strong>${escapeHtml(hit.phrase)}</strong>" at ${when}`;
+  banner.classList.add('active');
+  // Auto-refresh the call log so the emergency chip lands
+  setTimeout(() => { loadCalls(); loadStats(); }, 2000);
+}
+function dismissEmergency() {
+  document.getElementById('emergencyBanner').classList.remove('active');
+}
+
+// ─── Outbound panel ───
+async function loadOutbound() {
+  try {
+    const res = await fetch('/api/outbound/scheduled');
+    const j = await res.json();
+    renderScheduledList(j.scheduled || []);
+  } catch (e) {
+    console.error('[outbound list]', e);
+  }
+}
+
+function renderScheduledList(list) {
+  const el = document.getElementById('obSchedList');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:20px 0;">No scheduled calls.</div>';
+    return;
+  }
+  el.innerHTML = list.map(e => {
+    const whenD = new Date(e.scheduledFor);
+    const when = whenD.toLocaleString();
+    const rel = fmtRelTime(e.scheduledFor);
+    return `
+      <div class="ob-sched-row">
+        <div class="phone">${escapeHtml(e.phone)}</div>
+        <div class="when" title="${escapeHtml(when)}">${escapeHtml(rel)}</div>
+        <div class="note">${escapeHtml((e.note || e.template || '—').slice(0,60))}</div>
+        <div><span class="status ${e.status}">${escapeHtml(e.status)}</span></div>
+        <div>${e.status === 'pending' ? `<button onclick="obCancel('${e.id}')">Cancel</button>` : ''}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function obCallNow() {
+  const phone = document.getElementById('obNowPhone').value.trim();
+  const template = document.getElementById('obNowTemplate').value;
+  if (!phone) { showObNowResult('Phone number required', 'err'); return; }
+  try {
+    const res = await fetch('/api/outbound/call', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, template, templateVars: {} }),
+    });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || 'call failed');
+    showObNowResult(`Call created: ${j.call?.id || 'ok'}`, 'ok');
+    setTimeout(() => { loadCalls(); loadLive(); }, 3000);
+  } catch (e) {
+    showObNowResult('Failed: ' + e.message, 'err');
+  }
+}
+
+async function obSchedule() {
+  const phone = document.getElementById('obSchedPhone').value.trim();
+  const whenRaw = document.getElementById('obSchedWhen').value;
+  const template = document.getElementById('obSchedTemplate').value;
+  const note = document.getElementById('obSchedNote').value.trim();
+  if (!phone || !whenRaw) { showObSchedResult('Phone + date/time required', 'err'); return; }
+  const scheduledFor = new Date(whenRaw).toISOString();
+  try {
+    const res = await fetch('/api/outbound/scheduled', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, scheduledFor, template, note }),
+    });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || 'schedule failed');
+    showObSchedResult(`Scheduled: ${j.scheduled?.id}`, 'ok');
+    document.getElementById('obSchedPhone').value = '';
+    document.getElementById('obSchedNote').value = '';
+    loadOutbound();
+  } catch (e) {
+    showObSchedResult('Failed: ' + e.message, 'err');
+  }
+}
+
+async function obCancel(id) {
+  if (!confirm('Cancel this scheduled call?')) return;
+  try {
+    await fetch(`/api/outbound/scheduled/${id}`, { method: 'DELETE' });
+    loadOutbound();
+  } catch (e) { alert('Cancel failed: ' + e.message); }
+}
+
+function showObNowResult(msg, cls) {
+  const el = document.getElementById('obNowResult');
+  el.innerHTML = `<div class="ob-result ${cls}">${escapeHtml(msg)}</div>`;
+}
+function showObSchedResult(msg, cls) {
+  const el = document.getElementById('obSchedResult');
+  el.innerHTML = `<div class="ob-result ${cls}">${escapeHtml(msg)}</div>`;
+}
+
+// ─── Boot ───
+(async () => {
+  setupSocket();
+  await refreshAll();
+  await loadOutbound();
+  // gentle periodic refresh as a backstop for any missed webhooks
+  setInterval(() => { loadStats(); loadCalls(); }, 60_000);
+  setInterval(() => { loadOutbound(); }, 30_000);
+})();
+</script>
+</body>
+</html>

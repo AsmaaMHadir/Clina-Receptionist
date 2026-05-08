@@ -1,0 +1,71 @@
+# ─── Dependencies ────────────────────────────────────────────────────────────
+node_modules/
+jspm_packages/
+.pnpm-store/
+
+# ─── Environment & secrets ───────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+
+# Service account keys, OAuth credentials, anything that ends in -key.json
+# or contains "credentials" / "secret" — defensive matching
+*-key.json
+*-credentials.json
+*credentials*.json
+*service-account*.json
+*.pem
+*.p12
+*.pfx
+*.key
+secrets/
+
+# ─── Logs ────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+logs/
+
+# ─── Runtime / build artifacts ───────────────────────────────────────────────
+dist/
+build/
+out/
+.next/
+.nuxt/
+coverage/
+.nyc_output/
+.cache/
+.parcel-cache/
+.turbo/
+tmp/
+temp/
+
+# ─── Editor / OS ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# ─── Claude Code local files ─────────────────────────────────────────────────
+# settings.local.json contains per-user permission grants — NEVER share.
+.claude/settings.local.json
+# Uncomment the next line to also ignore the entire .claude/ directory
+# (skills, agents, etc.). Currently kept tracked so collaborators inherit them.
+# .claude/
+
+# ─── Project-specific intentional ignores ────────────────────────────────────
+# Project-private TODO + Claude Code instructions. Comment these out if you'd
+# like to share them with collaborators (neither contains secrets).
+CLAUDE.md
+PRODUCTION-TODO.md

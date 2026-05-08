@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Promptiqa Voice AI — Live Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --accent: #6ee7b7;
+    --accent2: #34d399;
+    --accent-glow: rgba(110, 231, 183, 0.15);
+    --purple: #a78bfa;
+    --blue: #60a5fa;
+    --orange: #fbbf24;
+    --red: #f87171;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --font: 'Plus Jakarta Sans', sans-serif;
+    --mono: 'Space Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── Grain overlay ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.5;
+  }
+
+  /* ─── Ambient glow ─── */
+  .glow-orb {
+    position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0;
+  }
+  .glow-orb.g1 { width: 500px; height: 500px; background: rgba(110,231,183,0.06); top: -100px; left: -100px; }
+  .glow-orb.g2 { width: 400px; height: 400px; background: rgba(167,139,250,0.05); bottom: -50px; right: -50px; }
+
+  /* ─── Layout ─── */
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* ─── Header ─── */
+  header {
+    padding: 28px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -0.3px; }
+  .logo-icon {
+    width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent), var(--purple));
+    border-radius: 8px; display: grid; place-items: center; font-size: 14px;
+  }
+  .badge {
+    font-family: var(--mono); font-size: 11px; padding: 4px 10px;
+    border: 1px solid var(--accent); color: var(--accent); border-radius: 100px;
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+
+  /* ─── Hero ─── */
+  .hero { text-align: center; padding: 72px 0 48px; }
+  .hero h1 {
+    font-size: clamp(36px, 5vw, 56px); font-weight: 800;
+    letter-spacing: -1.5px; line-height: 1.1;
+    background: linear-gradient(135deg, #fff 40%, var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero p { color: var(--text2); font-size: 18px; margin-top: 16px; max-width: 600px; margin-inline: auto; line-height: 1.6; }
+
+  /* ─── Main Grid ─── */
+  .demo-grid {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    grid-template-rows: auto auto;
+    gap: 20px;
+    padding-bottom: 80px;
+  }
+
+  /* ─── Card base ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .card-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text2);
+  }
+  .card-head .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .card-head .dot.live { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse-dot 2s infinite; }
+  .card-head .dot.idle { background: var(--text3); }
+
+  @keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* ─── Call Panel (left, spans both right-column rows) ─── */
+  .call-panel { grid-column: 1; grid-row: 1 / 3; display: flex; flex-direction: column; }
+  .call-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; gap: 28px; }
+
+  /* Right column cards */
+  .sheet-panel { grid-column: 2; grid-row: 1; }
+  .transcript-panel { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; }
+
+  .avatar-ring {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: conic-gradient(var(--accent), var(--purple), var(--blue), var(--accent));
+    padding: 3px; position: relative;
+  }
+  .avatar-ring.talking { animation: ring-spin 3s linear infinite; }
+  @keyframes ring-spin { to { transform: rotate(360deg); } }
+
+  .avatar-inner {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: var(--surface); display: grid; place-items: center;
+  }
+  .avatar-inner svg { width: 48px; height: 48px; color: var(--accent); }
+
+  /* Waveform */
+  .waveform { display: flex; align-items: center; gap: 3px; height: 40px; }
+  .waveform .bar {
+    width: 4px; border-radius: 4px; background: var(--accent);
+    animation: wave 1.2s ease-in-out infinite;
+  }
+  .waveform.silent .bar { height: 4px !important; animation: none; opacity: 0.3; }
+  @keyframes wave {
+    0%,100% { height: 8px; opacity: 0.4; }
+    50% { height: 32px; opacity: 1; }
+  }
+
+  .call-status { font-family: var(--mono); font-size: 13px; color: var(--text3); letter-spacing: 0.5px; }
+
+  .call-btn {
+    width: 64px; height: 64px; border-radius: 50%; border: none; cursor: pointer;
+    display: grid; place-items: center; transition: all 0.3s;
+    font-size: 0;
+  }
+  .call-btn.start { background: var(--accent); color: var(--bg); }
+  .call-btn.start:hover { transform: scale(1.08); box-shadow: 0 0 30px var(--accent-glow); }
+  .call-btn.end { background: var(--red); color: #fff; }
+  .call-btn svg { width: 28px; height: 28px; }
+
+  .call-hint { font-size: 12px; color: var(--text3); text-align: center; line-height: 1.5; }
+
+  /* Transcript (now a standalone right-column card) */
+  .transcript { padding: 16px 20px; max-height: 320px; min-height: 180px; overflow-y: auto; }
+  .transcript-empty { color: var(--text3); font-family: var(--mono); font-size: 12px; text-align: center; padding: 40px 0; letter-spacing: 0.5px; }
+  .transcript-line { font-size: 13px; line-height: 1.6; margin-bottom: 10px; }
+  .transcript-line .speaker { font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 2px; }
+  .transcript-line .speaker.agent { color: var(--accent); }
+  .transcript-line .speaker.user { color: var(--purple); }
+
+  /* ─── Sheet Panel (top-right) ─── */
+  .sheet-panel { min-height: 320px; }
+  .sheet-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .sheet-table th {
+    text-align: left; padding: 10px 16px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.8px;
+    color: var(--text3); background: var(--surface2); border-bottom: 1px solid var(--border);
+    text-transform: uppercase; position: sticky; top: 0;
+  }
+  .sheet-table td {
+    padding: 10px 16px; border-bottom: 1px solid rgba(42,42,58,0.5);
+    color: var(--text2); white-space: nowrap;
+  }
+  .sheet-table tr:last-child td { border-bottom: none; }
+  .sheet-scroll { max-height: 280px; overflow-y: auto; }
+
+  .cell-flash {
+    animation: cell-pop 0.6s ease;
+  }
+  @keyframes cell-pop {
+    0% { background: rgba(110,231,183,0.2); }
+    100% { background: transparent; }
+  }
+  .sheet-empty {
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--text3);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    line-height: 1.8;
+  }
+  .sheet-empty.error { color: var(--red); }
+  .sheet-empty code {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 4px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text2);
+    font-size: 11px;
+  }
+
+  .cell-cursor {
+    display: inline-block; width: 1px; height: 14px; background: var(--accent);
+    animation: blink 0.8s step-end infinite; vertical-align: text-bottom; margin-left: 1px;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ─── Customization bar ─── */
+  .customize-bar {
+    display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+    padding: 0 0 32px;
+  }
+  .chip {
+    font-family: var(--mono); font-size: 11px; padding: 8px 16px;
+    border: 1px solid var(--border); border-radius: 100px;
+    background: var(--surface); color: var(--text2); cursor: pointer;
+    transition: all 0.2s; letter-spacing: 0.3px;
+  }
+  .chip:hover, .chip.active { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 860px) {
+    .demo-grid {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto;
+    }
+    .call-panel,
+    .sheet-panel,
+    .transcript-panel {
+      grid-column: 1;
+      grid-row: auto;
+    }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="glow-orb g1"></div>
+<div class="glow-orb g2"></div>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🎙</div>
+      Promptiqa Voice AI
+    </div>
+    <div class="badge">Live Demo</div>
+  </header>
+
+  <section class="hero">
+    <h1>Your AI Receptionist,<br/>Working Live</h1>
+    <p>Call the agent, watch it think, and see your Google Sheet update in real time. No smoke, no mirrors.</p>
+  </section>
+
+  <!-- Mode toggle -->
+  <div class="customize-bar">
+    <div class="chip active" id="chipLive" onclick="setMode('live')">Live Call</div>
+    <div class="chip" id="chipDemo" onclick="setMode('demo')">Demo Mode</div>
+  </div>
+
+  <div class="demo-grid">
+    <!-- LEFT: Call Panel -->
+    <div class="card call-panel">
+      <div class="card-head">
+        <span>Voice Agent</span>
+        <div class="dot idle" id="statusDot"></div>
+      </div>
+      <div class="call-body">
+        <div class="avatar-ring" id="avatarRing">
+          <div class="avatar-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 18.75a6 6 0 0 0 6-6v-3a6 6 0 1 0-12 0v3a6 6 0 0 0 6 6Z"/><path d="M19.5 12.75a7.5 7.5 0 0 1-15 0"/><path d="M12 18.75V21m-3.75 0h7.5"/></svg>
+          </div>
+        </div>
+        <div class="waveform silent" id="waveform"></div>
+        <div class="call-status" id="callStatus">Ready to connect</div>
+        <button class="call-btn start" id="callBtn" onclick="toggleCall()">
+          <svg viewBox="0 0 24 24" fill="currentColor" id="callIcon"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24 11.36 11.36 0 0 0 3.58.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2Z"/></svg>
+        </button>
+        <div class="call-hint" id="callHint">Click to start a live call via your microphone<br/>and watch the magic happen</div>
+      </div>
+    </div>
+
+    <!-- RIGHT TOP: Sheet -->
+    <div class="card sheet-panel">
+      <div class="card-head">
+        <span>📊 Google Sheet — Live</span>
+        <div class="dot idle" id="sheetDot"></div>
+      </div>
+      <div class="sheet-scroll">
+        <table class="sheet-table" id="sheetTable">
+          <thead>
+            <tr id="sheetHead"></tr>
+          </thead>
+          <tbody id="sheetBody"></tbody>
+        </table>
+        <div class="sheet-empty" id="sheetEmpty">Waiting for sheet data…</div>
+      </div>
+    </div>
+
+    <!-- RIGHT BOTTOM: Transcript -->
+    <div class="card transcript-panel">
+      <div class="card-head">
+        <span>💬 Live Transcript</span>
+        <div class="dot idle" id="transcriptDot"></div>
+      </div>
+      <div class="transcript" id="transcript">
+        <div class="transcript-empty" id="transcriptEmpty">Waiting for conversation…</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Vapi Web SDK ships only CommonJS in dist/vapi.js, so we load it through
+     esm.sh which transpiles the package to browser-ready ESM on the fly. -->
+<script type="module">
+  import Vapi from 'https://esm.sh/@vapi-ai/web@2.2.5';
+  window.Vapi = Vapi;
+  window.dispatchEvent(new Event('vapi-ready'));
+</script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+// ─── App State ───
+let vapi = null;
+let socket = null;
+let callActive = false;
+let demoMode = false;
+let demoTimeouts = [];
+
+// Phone icon SVG paths
+const PHONE_ICON = '<path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24 11.36 11.36 0 0 0 3.58.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2Z"/>';
+const HANGUP_ICON = '<path d="M3.68 16.07l3.92-3.11a1 1 0 0 0 .29-1.12l-1.6-4.15a1 1 0 0 1 .29-1.09l3-2.5a1 1 0 0 1 1.32.07l2.5 2.5M20.32 7.93l-3.92 3.11a1 1 0 0 0-.29 1.12l1.6 4.15a1 1 0 0 1-.29 1.09l-3 2.5a1 1 0 0 1-1.32-.07l-2.5-2.5"/><line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2"/>';
+
+// ─── Demo scenario (clinic) ───
+const demoScenario = {
+  columns: ['Time', 'Patient', 'Doctor', 'Type', 'Notes'],
+  scenario: [
+    { delay: 800,  who: 'agent', text: 'Welcome to Al Shifaa Clinic. How can I help you today?' },
+    { delay: 3000, who: 'user',  text: 'I need to see a dermatologist, preferably tomorrow morning.' },
+    { delay: 1500, who: 'agent', text: 'Let me check our dermatology schedule for tomorrow morning...' },
+    { delay: 2500 },
+    { delay: 2000 },
+    { delay: 1500, who: 'agent', text: 'Dr. Amina has an opening at 10:30 AM. Can I take your name?' },
+    { delay: 2000, who: 'user',  text: "Karim Bennani. It's a skin rash follow-up." },
+    { delay: 2000, sheetRow: ['10:30', 'Karim Bennani', 'Dr. Amina', 'Dermatology', 'Rash follow-up'] },
+    { delay: 1500, who: 'agent', text: "You're booked, Karim. Tomorrow at 10:30 AM with Dr. Amina. SMS on the way." },
+    { delay: 2000 },
+  ]
+};
+
+// ─── Init ───
+async function initApp() {
+  buildWaveform();
+  resetUI();
+
+  // Wait for the Vapi Web SDK module to finish importing (esm.sh fetch).
+  if (!window.Vapi) {
+    await new Promise((resolve) => {
+      window.addEventListener('vapi-ready', resolve, { once: true });
+      // Safety timeout so the page doesn't hang forever if esm.sh is down.
+      setTimeout(resolve, 5000);
+    });
+  }
+
+  // Fetch public config from backend
+  try {
+    const config = await fetch('/api/config').then(r => r.json());
+
+    // Initialize Vapi Web SDK
+    if (config.vapiPublicKey && window.Vapi) {
+      vapi = new window.Vapi(config.vapiPublicKey);
+      setupVapiEvents(config.assistantId);
+      console.log('[init] Vapi Web SDK initialized');
+    } else {
+      console.warn('[init] Vapi Web SDK not available — window.Vapi:', !!window.Vapi, 'publicKey:', !!config.vapiPublicKey);
+    }
+  } catch (err) {
+    console.warn('[init] Could not fetch config — live calls unavailable:', err.message);
+  }
+
+  // Initialize Socket.IO
+  try {
+    socket = io();
+    setupSocketEvents();
+  } catch (err) {
+    console.warn('[init] Socket.IO unavailable:', err.message);
+  }
+}
+
+function buildWaveform() {
+  const wf = document.getElementById('waveform');
+  wf.innerHTML = '';
+  for (let i = 0; i < 20; i++) {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.animationDelay = `${i * 0.06}s`;
+    wf.appendChild(bar);
+  }
+}
+
+function resetUI() {
+  document.getElementById('statusDot').className = 'dot idle';
+  document.getElementById('sheetDot').className = 'dot idle';
+  const tDot = document.getElementById('transcriptDot');
+  if (tDot) tDot.className = 'dot idle';
+  document.getElementById('callStatus').textContent = 'Ready to connect';
+  document.getElementById('avatarRing').classList.remove('talking');
+  document.getElementById('waveform').classList.add('silent');
+  resetTranscriptEmpty();
+  document.getElementById('callBtn').className = 'call-btn start';
+  document.getElementById('callIcon').innerHTML = PHONE_ICON;
+}
+
+function resetTranscriptEmpty() {
+  const t = document.getElementById('transcript');
+  t.innerHTML = '<div class="transcript-empty" id="transcriptEmpty">Waiting for conversation…</div>';
+}
+
+function clearTranscriptEmpty() {
+  const e = document.getElementById('transcriptEmpty');
+  if (e) e.remove();
+}
+
+// ─── Mode switching ───
+function setMode(mode) {
+  if (callActive) toggleCall();
+  demoMode = (mode === 'demo');
+  document.getElementById('chipLive').className = demoMode ? 'chip' : 'chip active';
+  document.getElementById('chipDemo').className = demoMode ? 'chip active' : 'chip';
+  document.getElementById('callHint').innerHTML = demoMode
+    ? 'Click to watch a simulated demo call'
+    : 'Click to start a live call via your microphone';
+
+  // Reset panels
+  document.getElementById('sheetBody').innerHTML = '';
+  document.getElementById('sheetHead').innerHTML = '';
+  resetTranscriptEmpty();
+  resetUI();
+
+  if (demoMode) {
+    document.getElementById('sheetHead').innerHTML = demoScenario.columns.map(c => `<th>${c}</th>`).join('');
+  }
+}
+
+// ─── Vapi Web SDK Events ───
+function setupVapiEvents(assistantId) {
+  window._assistantId = assistantId;
+
+  vapi.on('call-start', () => {
+    callActive = true;
+    setUICallActive();
+  });
+
+  vapi.on('call-end', () => {
+    callActive = false;
+    setUICallEnded();
+  });
+
+  vapi.on('speech-start', () => {
+    document.getElementById('waveform').classList.remove('silent');
+    document.getElementById('avatarRing').classList.add('talking');
+  });
+
+  vapi.on('speech-end', () => {
+    document.getElementById('waveform').classList.add('silent');
+    document.getElementById('avatarRing').classList.remove('talking');
+  });
+
+  vapi.on('message', (msg) => {
+    if (msg.type === 'transcript') {
+      handleLiveTranscript(msg);
+    }
+  });
+
+  vapi.on('error', (err) => {
+    console.error('[vapi] error:', err);
+    document.getElementById('callStatus').textContent = 'Error — check mic permissions';
+    callActive = false;
+    resetUI();
+  });
+}
+
+function handleLiveTranscript(msg) {
+  const transcriptEl = document.getElementById('transcript');
+  clearTranscriptEmpty();
+  const speaker = msg.role === 'assistant' ? 'agent' : 'user';
+  const label = msg.role === 'assistant' ? 'Agent' : 'Caller';
+
+  if (msg.transcriptType === 'partial') {
+    let partial = document.getElementById('partial-' + msg.role);
+    if (!partial) {
+      partial = document.createElement('div');
+      partial.id = 'partial-' + msg.role;
+      partial.className = 'transcript-line';
+      transcriptEl.appendChild(partial);
+    }
+    partial.innerHTML = `<span class="speaker ${speaker}">${label}</span> ${msg.transcript}`;
+    partial.style.opacity = '0.6';
+  } else if (msg.transcriptType === 'final') {
+    const partial = document.getElementById('partial-' + msg.role);
+    if (partial) partial.remove();
+
+    const div = document.createElement('div');
+    div.className = 'transcript-line';
+    div.innerHTML = `<span class="speaker ${speaker}">${label}</span> ${msg.transcript}`;
+    transcriptEl.appendChild(div);
+  }
+  transcriptEl.scrollTop = 99999;
+}
+
+// ─── Socket.IO Events (CRM sheet updates) ───
+function setupSocketEvents() {
+  socket.on('sheet-init', (data) => {
+    if (demoMode) return;
+    const { headers, rows } = data;
+    hideSheetEmpty();
+    renderSheetHeaders(headers);
+    document.getElementById('sheetBody').innerHTML = '';
+    rows.forEach(row => renderSheetRow(row, false));
+  });
+
+  socket.on('sheet-new-row', (data) => {
+    if (demoMode) return;
+    const { headers, rawRow } = data;
+    hideSheetEmpty();
+    renderSheetHeaders(headers);
+    renderSheetRow(rawRow, true);
+    document.getElementById('sheetDot').className = 'dot live';
+    setTimeout(() => {
+      document.getElementById('sheetDot').className = 'dot idle';
+    }, 3000);
+  });
+
+  socket.on('sheet-row-updated', (data) => {
+    if (demoMode) return;
+    const { headers, rawRow, rowIndex } = data;
+    hideSheetEmpty();
+    renderSheetHeaders(headers);
+    updateSheetRow(rowIndex, rawRow);
+    document.getElementById('sheetDot').className = 'dot live';
+    setTimeout(() => {
+      document.getElementById('sheetDot').className = 'dot idle';
+    }, 3000);
+  });
+
+  socket.on('sheet-error', (data) => {
+    if (demoMode) return;
+    showSheetError(data.message || 'Unknown sheet error');
+  });
+
+  socket.on('sheet-error-cleared', () => {
+    const e = document.getElementById('sheetEmpty');
+    if (e) { e.classList.remove('error'); e.textContent = 'Waiting for sheet data…'; }
+  });
+
+  socket.on('end-of-call-report', (data) => {
+    console.log('[call-report]', data.endedReason, data.summary);
+  });
+}
+
+function hideSheetEmpty() {
+  const e = document.getElementById('sheetEmpty');
+  if (e) e.style.display = 'none';
+  const t = document.getElementById('sheetTable');
+  if (t) t.style.display = '';
+}
+
+function showSheetError(message) {
+  const e = document.getElementById('sheetEmpty');
+  if (!e) return;
+  e.style.display = '';
+  e.classList.add('error');
+  e.innerHTML = '⚠ ' + escapeHtml(message);
+  const t = document.getElementById('sheetTable');
+  if (t && document.getElementById('sheetBody').children.length === 0) t.style.display = 'none';
+  document.getElementById('sheetDot').className = 'dot idle';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderSheetHeaders(headers) {
+  document.getElementById('sheetHead').innerHTML = headers.map(c => `<th>${c}</th>`).join('');
+}
+
+function renderSheetRow(rowArray, animate) {
+  const tbody = document.getElementById('sheetBody');
+  const tr = document.createElement('tr');
+  rowArray.forEach((val, i) => {
+    const td = document.createElement('td');
+    if (animate) {
+      td.className = 'cell-flash';
+      typeCell(td, val || '', i * 150);
+    } else {
+      td.textContent = val || '';
+    }
+    tr.appendChild(td);
+  });
+  tbody.appendChild(tr);
+  const scrollEl = document.querySelector('.sheet-scroll');
+  scrollEl.scrollTop = scrollEl.scrollHeight;
+  return tr;
+}
+
+// Apply an in-place update to an existing row. If the row doesn't exist yet
+// (client connected late, or table was cleared), append it as new.
+function updateSheetRow(rowIndex, rowArray) {
+  const tbody = document.getElementById('sheetBody');
+  const existing = tbody.children[rowIndex];
+  if (!existing) {
+    renderSheetRow(rowArray, true);
+    return;
+  }
+  rowArray.forEach((val, i) => {
+    let td = existing.children[i];
+    if (!td) {
+      td = document.createElement('td');
+      existing.appendChild(td);
+    }
+    const newVal = val || '';
+    if (td.textContent !== newVal) {
+      td.className = 'cell-flash';
+      td.textContent = newVal;
+      setTimeout(() => { td.classList.remove('cell-flash'); }, 700);
+    }
+  });
+  // Don't auto-scroll on updates — would yank the user's view.
+}
+
+// ─── Call Toggle ───
+function toggleCall() {
+  if (demoMode) {
+    toggleDemoCall();
+    return;
+  }
+  // Live mode
+  if (callActive) {
+    vapi.stop();
+  } else {
+    if (!vapi) {
+      document.getElementById('callStatus').textContent = 'Live calls unavailable — check config';
+      return;
+    }
+    document.getElementById('callStatus').textContent = 'Connecting...';
+    vapi.start(window._assistantId);
+  }
+}
+
+function setUICallActive() {
+  document.getElementById('callBtn').className = 'call-btn end';
+  document.getElementById('callIcon').innerHTML = HANGUP_ICON;
+  document.getElementById('statusDot').className = 'dot live';
+  const tDot = document.getElementById('transcriptDot');
+  if (tDot) tDot.className = 'dot live';
+  document.getElementById('callStatus').textContent = 'Connected';
+  document.getElementById('avatarRing').classList.add('talking');
+  document.getElementById('waveform').classList.remove('silent');
+  clearTranscriptEmpty();
+}
+
+function setUICallEnded() {
+  document.getElementById('callBtn').className = 'call-btn start';
+  document.getElementById('callIcon').innerHTML = PHONE_ICON;
+  document.getElementById('statusDot').className = 'dot idle';
+  document.getElementById('callStatus').textContent = 'Call ended';
+  document.getElementById('avatarRing').classList.remove('talking');
+  document.getElementById('waveform').classList.add('silent');
+}
+
+// ─── Demo Mode (simulated call) ───
+function toggleDemoCall() {
+  if (callActive) {
+    stopDemoCall();
+  } else {
+    startDemoCall();
+  }
+}
+
+function startDemoCall() {
+  callActive = true;
+  setUICallActive();
+
+  let cumDelay = 0;
+  demoScenario.scenario.forEach((step) => {
+    cumDelay += step.delay;
+    const t = setTimeout(() => {
+      if (!callActive) return;
+
+      if (step.who) {
+        const div = document.createElement('div');
+        div.className = 'transcript-line';
+        const speaker = step.who === 'agent' ? 'agent' : 'user';
+        const label = step.who === 'agent' ? 'Agent' : 'Caller';
+        div.innerHTML = `<span class="speaker ${speaker}">${label}</span> ${step.text}`;
+        document.getElementById('transcript').appendChild(div);
+        document.getElementById('transcript').scrollTop = 99999;
+
+        if (step.who === 'agent') {
+          document.getElementById('waveform').classList.remove('silent');
+        } else {
+          document.getElementById('waveform').classList.add('silent');
+        }
+      }
+
+      if (step.sheetRow) {
+        document.getElementById('sheetDot').className = 'dot live';
+        const tbody = document.getElementById('sheetBody');
+        const tr = document.createElement('tr');
+        step.sheetRow.forEach((val, i) => {
+          const td = document.createElement('td');
+          td.className = 'cell-flash';
+          typeCell(td, val, i * 150);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      }
+    }, cumDelay);
+    demoTimeouts.push(t);
+  });
+
+  // Auto-end after scenario
+  demoTimeouts.push(setTimeout(() => { if (callActive) stopDemoCall(); }, cumDelay + 2000));
+}
+
+function stopDemoCall() {
+  callActive = false;
+  demoTimeouts.forEach(clearTimeout);
+  demoTimeouts = [];
+  setUICallEnded();
+}
+
+// ─── Shared Utilities ───
+function typeCell(td, text, startDelay) {
+  td.innerHTML = '<span class="cell-cursor"></span>';
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i < text.length) {
+      td.innerHTML = text.substring(0, i + 1) + '<span class="cell-cursor"></span>';
+      i++;
+    } else {
+      td.textContent = text;
+      clearInterval(interval);
+    }
+  }, 40);
+}
+
+// ─── Boot ───
+initApp();
+</script>
+</body>
+</html>
